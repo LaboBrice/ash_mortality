@@ -11,12 +11,12 @@
 #' @return A ggplot object
 plot_fraxinus_health <- function(fraxinus_health, n_data = NULL) {
 
-  p <- ggplot(fraxinus_health, aes(x = DBH, fill = factor(Health))) +
+  p <- ggplot(fraxinus_health, aes(x = DBH, fill = Health)) +
     geom_bar(position = "fill") +
     scale_fill_manual(
-      values = c("darkgreen", "springgreen", "yellow2", "sienna1", "red2", "red4"),
-      labels = c("Healthy", "Light Decline", "Moderate Decline",
-                 "Severe Decline", "Dead", "Dead with basal sprouts")
+      values = c("Healthy" = "darkgreen", "Light Decline" = "springgreen",
+                 "Moderate Decline" = "yellow2", "Severe Decline" = "sienna1",
+                 "Dead with basal sprouts" = "red2", "Dead" = "red4")
     ) +
     labs(
       title = NULL,
@@ -58,11 +58,14 @@ plot_fraxinus_health <- function(fraxinus_health, n_data = NULL) {
 #' @param title Optional plot title
 #' @param x_limit Optional x-axis upper limit
 #' @param y_limit Optional y-axis upper limit
+#' @param show_labels Draw automatic species labels
+#' @param label_positions Optional label centres, keyed by label_col, in axis units
 #' @return A ggplot object
 plot_temporal_scatter <- function(data, x_col, y_col, label_col = NULL,
                                   highlight_species = NULL,
                                   x_label = "2011", y_label = "2023",
-                                  title = NULL, x_limit = NULL, y_limit = NULL) {
+                                  title = NULL, x_limit = NULL, y_limit = NULL,
+                                  show_labels = TRUE, label_positions = NULL) {
 
   # Create shape column if highlighting
   if (!is.null(highlight_species) && !is.null(label_col)) {
@@ -95,14 +98,26 @@ plot_temporal_scatter <- function(data, x_col, y_col, label_col = NULL,
     )
 
   # Add labels if provided (only for significant species)
-  if (!is.null(label_col)) {
+  if (show_labels && !is.null(label_col)) {
     if (!is.null(highlight_species)) {
       # Only label significant species
       label_data <- data %>% filter(.data[[label_col]] %in% highlight_species)
+      if (!is.null(label_positions)) {
+        positioned <- inner_join(label_data, label_positions, by = label_col)
+        p <- p +
+          geom_segment(data = positioned, aes(xend = label_x, yend = label_y),
+                       linewidth = 0.22, colour = "grey40") +
+          geom_label(data = positioned,
+                     aes(x = label_x, y = label_y, label = .data[[label_col]]),
+                     size = 2.5, linewidth = 0, label.padding = grid::unit(0.07, "lines"))
+        label_data <- anti_join(label_data, label_positions, by = label_col)
+      }
       p <- p + geom_text_repel(data = label_data, aes(label = .data[[label_col]]),
-                               size = 3, max.overlaps = Inf,
+                               size = 2.5, max.overlaps = Inf, force = 4, force_pull = 0.03,
+                               segment.size = 0.2, segment.color = "grey40",
+                               bg.color = "white", bg.r = 0.1,
                                box.padding = 0.5, point.padding = 0.2,
-                               min.segment.length = 0.5, seed = 42)
+                               min.segment.length = 0, seed = 42)
     } else {
       # Label all if no highlight_species specified
       p <- p + geom_text_repel(aes(label = .data[[label_col]]),

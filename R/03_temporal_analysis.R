@@ -24,18 +24,18 @@ cat("Calculating species totals for each year...\n")
 
 # Calculate totals across all sites
 saplings_totals <- calculate_species_totals(
-  data_2011 = sapling_2011[,-1],
-  data_2023 = sapling_2023[,-1]
+  data_2011 = sapling_2011,
+  data_2023 = sapling_2023
 )
 
 BA_totals <- calculate_species_totals(
-  data_2011 = BA_2011[,-1],
-  data_2023 = BA_2023[,-1]
+  data_2011 = BA_2011,
+  data_2023 = BA_2023
 )
 
 density_totals <- calculate_species_totals(
-  data_2011 = density_2011[,-1],
-  data_2023 = density_2023[,-1]
+  data_2011 = density_2011,
+  data_2023 = density_2023
 )
 
 
@@ -109,6 +109,35 @@ significant_density <- density_results %>%
 cat("Significant saplings:", paste(significant_saplings, collapse = ", "), "\n")
 cat("Significant BA:", paste(significant_BA, collapse = ", "), "\n\n")
 
+# Label centres in each panel's data units, placed for the 8.84 cm print width.
+label_positions <- tibble::tribble(
+  ~panel,       ~code,                ~label_x, ~label_y,
+  "density",    "acer.negun",    47.53,    20.57,
+  "density",    "acer.rinum",    60.31,    80.27,
+  "density",    "acer.sacch",    64.70,    99.06,
+  "density",    "fagus.grand",    39.34,     9.74,
+  "density",    "fraxi.cf.penns",    100.00,    21.73,
+  "density",    "fraxi.nigra",    27.83,     0.30,
+  "density",    "querc.rubra",    13.39,    38.90,
+  "density",    "ulmus.ameri",    55.84,    31.28,
+  "basal_area", "acer.negun",    -1.65,     0.47,
+  "basal_area", "acer.rinum",     5.20,     8.00,
+  "basal_area", "acer.sacch",     4.13,     6.61,
+  "basal_area", "carya.cordi",    -0.06,     2.94,
+  "basal_area", "fagus.grand",    -1.32,     1.56,
+  "basal_area", "fraxi.cf.penns",     4.75,    -0.42,
+  "basal_area", "fraxi.nigra",    -1.63,    -0.52,
+  "basal_area", "popul.delto",     2.40,     3.74,
+  "basal_area", "prunu.serot",     2.42,     0.37,
+  "basal_area", "querc.macro",     0.52,    -1.31,
+  "basal_area", "querc.rubra",     4.27,     2.75,
+  "basal_area", "tilia.ameri",     3.02,     1.95,
+  "basal_area", "ulmus.ameri",     3.37,     1.16,
+  "saplings",   "fraxi.cf.penns", 66039.31, 44692.04,
+  "saplings",   "tilia.ameri", 43967.00, 11066.80
+) %>%
+  left_join(species_labels, by = "code")
+
 # Prepare sapling data with Latin names
 saplings_plot_data <- saplings_totals %>%
   rename(Saplings_2011 = Count_2011, Saplings_2023 = Count_2023) %>%
@@ -124,7 +153,8 @@ p_saplings <- plot_temporal_scatter(
   x_label = "Mean Sapling Density 2011 (stems/ha)", #"Saplings count (2011)",
   y_label = "Mean Sapling Density 2023 (stems/ha)", #"Saplings count (2023)"
   x_limit = 95000,
-  y_limit = 95000
+  y_limit = 95000,
+  label_positions = filter(label_positions, panel == "saplings")
 )
 
 # Calculate mean basal area per species
@@ -158,10 +188,11 @@ p_basal <- plot_temporal_scatter(
   highlight_species = species_labels$latin_name[species_labels$code %in% significant_BA],
   x_label = bquote("Mean Basal Area 2011 (m"^2*"/ha)"),
   y_label = bquote("Mean Basal Area 2023 (m"^2*"/ha)"),
-  x_limit = 8,
-  y_limit = 8
-)
-
+  label_positions = filter(label_positions, panel == "basal_area")
+) +
+  # Leave room to label the species clustered around zero.
+  scale_x_continuous(limits = c(-2.7, 8), breaks = seq(0, 8, 2)) +
+  scale_y_continuous(limits = c(-1.6, 8), breaks = seq(0, 8, 2))
 
 # Calculate mean density per species
 mean_density_2011 <- density_2011 %>%
@@ -195,15 +226,22 @@ p_density <- plot_temporal_scatter(
   x_label = "Mean Tree Density 2011 (stems/ha)",
   y_label = "Mean Tree Density 2023 (stems/ha)",
   x_limit = 130,
-  y_limit = 130
+  y_limit = 130,
+  label_positions = filter(label_positions, panel == "density")
 )
 
-# Create 3-panel figure
-p_combined <- plot_grid(p_density, p_basal, p_saplings, ncol = 3, labels = c("A", "B", "C"))
+# Stack the panels at single-column print size and align their plotting areas.
+p_combined <- (p_density / p_basal / p_saplings) +
+  plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(size = 10, face = "bold"),
+        axis.title = element_text(size = 8),
+        axis.text = element_text(size = 7))
 
 # Save combined plot
-ggsave("output/figures/fig3_temporal_community_change.svg",
-       p_combined, width = 15, height = 4)
+for (ext in c("pdf", "svg")) {
+  ggsave(paste0("output/figures/fig3_temporal_community_change.", ext),
+         p_combined, width = 8.84, height = 21.6, units = "cm")
+}
 
 print(p_combined)
 
@@ -216,13 +254,13 @@ cat("Analyzing tree species richness per plot...\n")
 # Calculate species richness per plot (number of species present)
 tree_richness_2011 <- BA_2011 %>%
   rowwise() %>%
-  mutate(richness_2011 = sum(c_across(-sitesCode) > 0, na.rm = TRUE)) %>%
+  mutate(richness_2011 = sum(c_across(-any_of(c("sitesCode", "patchID"))) > 0, na.rm = TRUE)) %>%
   ungroup() %>%
   select(sitesCode, richness_2011)
 
 tree_richness_2023 <- BA_2023 %>%
   rowwise() %>%
-  mutate(richness_2023 = sum(c_across(-sitesCode) > 0, na.rm = TRUE)) %>%
+  mutate(richness_2023 = sum(c_across(-any_of(c("sitesCode", "patchID"))) > 0, na.rm = TRUE)) %>%
   ungroup() %>%
   select(sitesCode, richness_2023)
 
@@ -277,13 +315,13 @@ cat("Analyzing sapling species richness per plot...\n")
 # Calculate sapling species richness per plot (number of species present)
 sapling_richness_2011 <- sapling_2011 %>%
   rowwise() %>%
-  mutate(richness_2011 = sum(c_across(-sitesCode) > 0, na.rm = TRUE)) %>%
+  mutate(richness_2011 = sum(c_across(-any_of(c("sitesCode", "patchID"))) > 0, na.rm = TRUE)) %>%
   ungroup() %>%
   select(sitesCode, richness_2011)
 
 sapling_richness_2023 <- sapling_2023 %>%
   rowwise() %>%
-  mutate(richness_2023 = sum(c_across(-sitesCode) > 0, na.rm = TRUE)) %>%
+  mutate(richness_2023 = sum(c_across(-any_of(c("sitesCode", "patchID"))) > 0, na.rm = TRUE)) %>%
   ungroup() %>%
   select(sitesCode, richness_2023)
 
@@ -338,13 +376,13 @@ cat("\nAnalyzing total tree density changes...\n")
 # Calculate total density per plot (sum across all species)
 total_density_2011 <- density_2011 %>%
   rowwise() %>%
-  mutate(total_density_2011 = sum(c_across(-sitesCode), na.rm = TRUE)) %>%
+  mutate(total_density_2011 = sum(c_across(-any_of(c("sitesCode", "patchID"))), na.rm = TRUE)) %>%
   ungroup() %>%
   select(sitesCode, total_density_2011)
 
 total_density_2023 <- density_2023 %>%
   rowwise() %>%
-  mutate(total_density_2023 = sum(c_across(-sitesCode), na.rm = TRUE)) %>%
+  mutate(total_density_2023 = sum(c_across(-any_of(c("sitesCode", "patchID"))), na.rm = TRUE)) %>%
   ungroup() %>%
   select(sitesCode, total_density_2023)
 
@@ -400,13 +438,13 @@ cat("\nAnalyzing total basal area changes...\n")
 # Calculate total basal area per plot (sum across all species)
 total_BA_2011 <- BA_2011 %>%
   rowwise() %>%
-  mutate(total_BA_2011 = sum(c_across(-sitesCode), na.rm = TRUE)) %>%
+  mutate(total_BA_2011 = sum(c_across(-any_of(c("sitesCode", "patchID"))), na.rm = TRUE)) %>%
   ungroup() %>%
   select(sitesCode, total_BA_2011)
 
 total_BA_2023 <- BA_2023 %>%
   rowwise() %>%
-  mutate(total_BA_2023 = sum(c_across(-sitesCode), na.rm = TRUE)) %>%
+  mutate(total_BA_2023 = sum(c_across(-any_of(c("sitesCode", "patchID"))), na.rm = TRUE)) %>%
   ungroup() %>%
   select(sitesCode, total_BA_2023)
 

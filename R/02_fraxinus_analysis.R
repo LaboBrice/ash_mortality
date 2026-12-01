@@ -12,7 +12,12 @@ fraxinus_health <- read.csv("data/fraxinus_health_DBH.csv") %>%
   mutate(DBH = factor(DBH,
                       levels = c("0-0.9", "1-2.4", "2.5-4.9", "5-9.9",
                                  "10-20", "21-30", "31-40", "41+"),
-                      ordered = TRUE))
+                      ordered = TRUE)) %>%
+  mutate(Health = factor(Health,
+    levels = c(1, 2, 3, 4, 6, 5),
+    labels = c("Healthy", "Light Decline", "Moderate Decline",
+               "Severe Decline", "Dead with basal sprouts", "Dead")
+    ))
 
 cat("\n=== FRAXINUS HEALTH ANALYSIS ===\n\n")
 
@@ -103,10 +108,10 @@ n_per_category <- fraxinus_health %>%
 p_health <- plot_fraxinus_health(fraxinus_health, n_data = n_per_category)
 
 # Save plot
-ggsave("output/figures/fig2_fraxinus_health_by_dbh.png",
-       p_health, width = 6, height = 3, dpi = 300)
+ggsave("output/figures/fig2_fraxinus_health_by_dbh.pdf",
+       p_health, width = 6, height = 3)
 
-cat("✓ Plot saved to output/figures/fig2_fraxinus_health_by_dbh.png\n")
+cat("✓ Plot saved to output/figures/fig2_fraxinus_health_by_dbh.pdf\n")
 
 # Display plot
 print(p_health)
@@ -136,10 +141,10 @@ p_heatmap <- ggplot(residual_plot_data, aes(x = DBH, y = Health, fill = std_resi
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 # Save heatmap
-ggsave("output/figures/fraxinus_residuals_heatmap.png",
-       p_heatmap, width = 10, height = 6, dpi = 300)
+ggsave("output/figures/fraxinus_residuals_heatmap.pdf",
+       p_heatmap, width = 10, height = 6)
 
-cat("✓ Heatmap saved to output/figures/fraxinus_residuals_heatmap.png\n")
+cat("✓ Heatmap saved to output/figures/fraxinus_residuals_heatmap.pdf\n")
 
 # Display heatmap
 print(p_heatmap)

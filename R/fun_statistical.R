@@ -86,7 +86,7 @@ test_top_species <- function(species_totals, data_2011, data_2023,
   n_sites <- length(common_sites)
 
   # Filter species present in at least min_prevalence of sites
-  species_list <- setdiff(names(data_2011), "sitesCode")
+  species_list <- setdiff(names(data_2011), c("sitesCode", "patchID"))
 
   top_species <- character()
   for (sp in species_list) {
@@ -156,7 +156,7 @@ calculate_species_totals <- function(data_2011, data_2023) {
   # Get species columns
   species_2011 <- names(data_2011)
   species_2023 <- names(data_2023)
-  all_species <- union(species_2011, species_2023)
+  all_species <- setdiff(union(species_2011, species_2023), c("sitesCode", "patchID"))
 
   # Calculate totals
   totals <- data.frame(

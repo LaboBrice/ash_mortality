@@ -181,8 +181,8 @@ print(p_combined)
 dir.create("output/figures", recursive = TRUE, showWarnings = FALSE)
 
 # Save the combined map
-ggsave("output/figures/fig1_location_map.png",
+ggsave("output/figures/fig1_location_map.pdf",
        p_combined, width = 6, height = 6, dpi = 300)
 
-cat("\n✓ Map saved to output/figures/fig1_location_map.png\n")
+cat("\n✓ Map saved to output/figures/fig1_location_map.pdf\n")
 cat("\n=== SITE LOCATION MAP COMPLETE ===\n")
