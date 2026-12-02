@@ -1,6 +1,6 @@
 # Urban forest temporal analysis following emerald ash borer invasion
 
-[![DOI](https://zenodo.org/badge/github/1173802969.svg)](https://doi.org/10.5281/zenodo.22696695)
+[![DOI](https://zenodo.org/badge/github/1173802969.svg)](https://doi.org/10.5281/zenodo.24755993) 
 
 ---
 
