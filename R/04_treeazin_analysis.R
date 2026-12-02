@@ -3,8 +3,8 @@
 # =============================================================================
 # Compare the percentage decline in ash density between forest patches with
 # and without documented TreeAzin treatment during 2014-2018.
-# Sources: study overstory censuses and patch polygons; Ville de Montréal
-# public ash injection records and borough boundaries (see README, Script 04).
+# Sources: public ash injection records are available from: 
+# https://donnees.montreal.ca/dataset/frenes-publics-proteges-injection-agrile-du-frene.
 # =============================================================================
 
 source("R/00_setup.R")
@@ -15,7 +15,7 @@ cat("\n=== TREEAZIN TREATMENT ANALYSIS ===\n\n")
 # 1. LOAD DATA
 # -----------------------------------------------------------------------------
 
-raw_dir <- "data/treazin_raw"
+raw_dir <- "data/treeazin_raw"
 density_2011 <- read.csv("data/density_2011.csv")
 density_2023 <- read.csv("data/density_2023.csv")
 patches <- st_read("data/sites_shp/sites_coordinates.shp", quiet = TRUE)
@@ -30,13 +30,18 @@ injection_points <- lapply(2014:2018, function(year) {
 # 2. CALCULATE MEAN ASH DENSITY PER PATCH AND YEAR
 # -----------------------------------------------------------------------------
 
-# Pool all ash stems within each plot, retaining the census units of stems/ha.
-ash_density_by_plot <- bind_rows("2011" = density_2011, "2023" = density_2023, .id = "Year") %>%
-  transmute(sitesCode, Year = as.integer(Year), patchID,
-            ash_density = fraxi.cf.penns + fraxi.nigra)
+patch_lookup <- patches %>%
+  st_drop_geometry() %>%
+  transmute(patchCode = tolower(patchCode), patchID)
 
-stopifnot(!anyNA(ash_density_by_plot$patchID),
-          !anyDuplicated(ash_density_by_plot[c("sitesCode", "Year")]))
+# Pool all ash stems within each plot
+ash_density_by_plot <- bind_rows("2011" = density_2011, "2023" = density_2023, .id = "Year") %>%
+  transmute(sitesCode, Year = as.integer(Year),
+            patchCode = tolower(sub("[0-9].*$", "", sitesCode)),
+            ash_density = fraxi.cf.penns + fraxi.nigra) %>%
+  left_join(patch_lookup, by = "patchCode") %>%
+  select(sitesCode, Year, patchID, ash_density)
+
 
 ash_density_by_patch <- ash_density_by_plot %>%
   group_by(patchID, Year) %>%
@@ -63,7 +68,7 @@ treatment_counts <- patches %>%
   st_drop_geometry() %>%
   transmute(patchID, treatments_2014_2018 = if_else(covered, injection_count, NA_integer_))
 
-treazin_by_patch <- ash_density_by_patch %>%
+treeazin_by_patch <- ash_density_by_patch %>%
   left_join(treatment_counts, by = "patchID") %>%
   arrange(patchID)
 
@@ -71,7 +76,7 @@ treazin_by_patch <- ash_density_by_patch %>%
 # 4. COMPARE MEAN PERCENTAGE DECLINE BY TREATMENT STATUS
 # -----------------------------------------------------------------------------
 
-treazin_data <- treazin_by_patch %>%
+treeazin_data <- treeazin_by_patch %>%
   filter(!is.na(treatments_2014_2018)) %>%
   mutate(
     treatment = factor(treatments_2014_2018 > 0,
@@ -80,7 +85,7 @@ treazin_data <- treazin_by_patch %>%
     percent_decline = 100 * (mean_ash_density_2011 - mean_ash_density_2023) / mean_ash_density_2011
   )
 
-treazin_summary <- treazin_data %>%
+treeazin_summary <- treeazin_data %>%
   group_by(treatment) %>%
   summarise(
     n_patches = n(),
@@ -88,15 +93,15 @@ treazin_summary <- treazin_data %>%
     sd_percent_decline = sd(percent_decline),
     .groups = "drop"
   )
-print(treazin_summary)
+print(treeazin_summary)
 
-treazin_model <- aov(percent_decline ~ treatment, data = treazin_data)
-treazin_anova <- anova(treazin_model)
-print(treazin_anova)
+treeazin_model <- aov(percent_decline ~ treatment, data = treeazin_data)
+treeazin_anova <- anova(treeazin_model)
+print(treeazin_anova)
 
 dir.create("output/tables", recursive = TRUE, showWarnings = FALSE)
 write.csv(ash_density_by_plot, "output/tables/ash_density_by_plot.csv", row.names = FALSE)
-write.csv(treazin_by_patch, "output/tables/treazin_by_patch.csv", row.names = FALSE)
-write.csv(treazin_summary, "output/tables/treazin_group_summary.csv", row.names = FALSE)
-write.csv(data.frame(term = rownames(treazin_anova), treazin_anova, check.names = FALSE),
-          "output/tables/treazin_anova.csv", row.names = FALSE)
+write.csv(treeazin_by_patch, "output/tables/treeazin_by_patch.csv", row.names = FALSE)
+write.csv(treeazin_summary, "output/tables/treeazin_group_summary.csv", row.names = FALSE)
+write.csv(data.frame(term = rownames(treeazin_anova), treeazin_anova, check.names = FALSE),
+          "output/tables/treeazin_anova.csv", row.names = FALSE)

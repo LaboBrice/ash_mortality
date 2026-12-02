@@ -109,11 +109,12 @@ plot_temporal_scatter <- function(data, x_col, y_col, label_col = NULL,
                        linewidth = 0.22, colour = "grey40") +
           geom_label(data = positioned,
                      aes(x = label_x, y = label_y, label = .data[[label_col]]),
-                     size = 2.5, linewidth = 0, label.padding = grid::unit(0.07, "lines"))
+                     fontface = "italic", size = 2.5, linewidth = 0,
+                     label.padding = grid::unit(0.07, "lines"))
         label_data <- anti_join(label_data, label_positions, by = label_col)
       }
       p <- p + geom_text_repel(data = label_data, aes(label = .data[[label_col]]),
-                               size = 2.5, max.overlaps = Inf, force = 4, force_pull = 0.03,
+                               fontface = "italic", size = 2.5, max.overlaps = Inf, force = 4, force_pull = 0.03,
                                segment.size = 0.2, segment.color = "grey40",
                                bg.color = "white", bg.r = 0.1,
                                box.padding = 0.5, point.padding = 0.2,
@@ -121,7 +122,7 @@ plot_temporal_scatter <- function(data, x_col, y_col, label_col = NULL,
     } else {
       # Label all if no highlight_species specified
       p <- p + geom_text_repel(aes(label = .data[[label_col]]),
-                               size = 3, max.overlaps = Inf,
+                               fontface = "italic", size = 3, max.overlaps = Inf,
                                box.padding = 0.5, point.padding = 0.3,
                                min.segment.length = 0, seed = 42)
     }
