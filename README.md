@@ -1,22 +1,20 @@
-# Urban Forest Temporal Analysis - Reproducible Workflow
+# Urban forest temporal analysis following emerald ash borer invasion
 
-> Analysis of tree community dynamics in urban woodlands following ash mortality (2011-2023)
-
-**Associated Manuscript**: Growth of co-occurring trees compensates for ash decline in urban woodlands
-
-**Authors**: Mélanie Primeau, Marie-Hélène Brice, Stéphanie Pellerin
+[![DOI](https://zenodo.org/badge/github/1173802969.svg)](https://doi.org/10.5281/zenodo.22696695)
 
 ---
 
 ## Overview
 
-This repository contains the complete reproducible workflow for analyzing temporal changes in urban forest composition and structure following emerald ash borer invasion in Montreal, Canada. The analysis includes:
+This repository contains the data and R scripts for *Growth of co-occurring trees compensates for ash decline in urban woodlands* by Mélanie Primeau, Marie-Hélène Brice, and Stéphanie Pellerin (*Canadian Journal of Forest Research*).
 
-- Study site mapping with spatial context
-- Ash tree (*Fraxinus* spp.) health status across size classes
-- Temporal changes in tree density, basal area, and species richness (2011-2023)
-- Temporal changes in sapling abundance and species richness
-- Patch-level decline in ash density by documented TreeAzin treatment status
+The study compares forest inventories from 2011 and 2023 to examine how urban woodlands in Montréal, Canada, changed following emerald ash borer invasion. The workflow covers:
+
+- Locations of the 28 forest patches surveyed
+- Ash (*Fraxinus* spp.) health across stem diameter classes
+- Changes in tree density, basal area, and species richness
+- Changes in sapling density and species richness
+- Differences in ash density decline between patches with and without documented TreeAzin treatment
 
 ---
 
@@ -24,109 +22,101 @@ This repository contains the complete reproducible workflow for analyzing tempor
 
 ### Installation and Execution
 
+Open R 4.2 or later in the repository root (the directory containing `DESCRIPTION`). Install the dependencies once, then run the four analysis scripts:
+
 ```r
-# Navigate to project directory
-setwd("path/to/ash_mortality")
+if (!requireNamespace("pak", quietly = TRUE)) install.packages("pak")
+pak::local_install_deps(upgrade = FALSE)
 
-# install pak 
-install.packages("pak")
-
-# install all dependencies using DESCRIPTION
-pak::pak()
-
-# Run the complete analysis workflow
-source("R/01_create_site_map.R")    # Create study site map
-source("R/02_fraxinus_analysis.R")  # Analyze ash tree health
-source("R/03_temporal_analysis.R")  # Analyze temporal changes in forest structure
-source("R/04_treazin_analysis.R")   # Compare ash decline by TreeAzin treatment status
-
-# Outputs will be saved to:
-# - output/figures/  (maps, plots, visualizations)
-# - output/tables/   (statistical results, summary tables)
+source("R/01_create_site_map.R")     # Map the study patches
+source("R/02_fraxinus_analysis.R")   # Compare ash health across diameter classes
+source("R/03_temporal_analysis.R")   # Compare the 2011 and 2023 inventories
+source("R/04_treeazin_analysis.R")   # Compare ash decline by treatment status
 ```
+
+The scripts create `output/figures/` for maps and plots and `output/tables/` for summaries and statistical results. The map script downloads the Montréal land boundary and hydrography layers on its first run and caches them in `data/mtl_polygones/`.
 
 ---
 
 ## Repository Structure
 
-```sh
+```text
 ash_mortality/
-├── R                               # R analysis scripts (numbered workflow) 
-│   ├── 00_setup.R                  # Package installation and custom function 
-│   ├── 01_create_site_map.R        # Study site map generation
-│   ├── 02_fraxinus_analysis.R      # Ash tree health analysis           
-│   ├── 03_temporal_analysis.R      # Temporal community analysis            
-│   ├── 04_treazin_analysis.R       # TreeAzin treatment and decline in ash density
-│   ├── fun_plotting.R              # Statistical testing functions  
-│   └── fun_statistical.R           # Visualization functions      
-│
-├── data/                             # Processed data files (ready for analysis)
-│   ├── fraxinus_health_DBH.csv       # Ash health status by DBH category
-│   ├── treazin_raw/                  # Municipal injection points and borough boundaries
-│   ├── sapling_2011.csv              # Sapling density per plot (stems/ha), 2011
-│   ├── sapling_2023.csv              # Sapling density per plot (stems/ha), 2023
-│   ├── density_2011.csv              # Tree density per plot (stems/ha), 2011
-│   ├── density_2023.csv              # Tree density per plot (stems/ha), 2023
-│   ├── BA_2011.csv                   # Tree basal area per plot (m²/ha), 2011
-│   ├── BA_2023.csv                   # Tree basal area per plot (m²/ha), 2023
-│   ├── species_labels.csv            # Species code to Latin name mapping
-│   └── sites_shp/                    # Study site spatial data
-│       └── sites_coordinates.shp     # Forest patch polygons (NAD83/MTM zone 8)
-│
-├── output/                           # Analysis outputs (auto-generated)
-│   ├── figures/                      # Generated plots and maps
-│   └── tables/                       # Statistical results and summary tables
-│
-└── README.md                         # This file
+├── R/
+│   ├── 00_setup.R                  # Load packages and shared functions
+│   ├── 01_create_site_map.R        # Map the study patches
+│   ├── 02_fraxinus_analysis.R      # Analyze ash health by diameter class
+│   ├── 03_temporal_analysis.R      # Compare communities between inventories
+│   ├── 04_treeazin_analysis.R      # Compare ash decline by treatment status
+│   ├── fun_plotting.R              # Shared plotting functions
+│   └── fun_statistical.R           # Shared statistical functions
+├── data/
+│   ├── fraxinus_health_DBH.csv     # Ash health status and diameter class
+│   ├── treeazin_raw/               # Municipal injection records and boundaries
+│   ├── sapling_2011.csv            # Sapling density (stems/ha)
+│   ├── sapling_2023.csv
+│   ├── density_2011.csv            # Tree density (stems/ha)
+│   ├── density_2023.csv
+│   ├── BA_2011.csv                 # Tree basal area (m²/ha)
+│   ├── BA_2023.csv
+│   ├── species_labels.csv          # Species codes and scientific names
+│   └── sites_shp/                  # Forest patch polygons (NAD83 / MTM zone 8)
+├── output/                         # Created when the scripts run
+│   ├── figures/
+│   └── tables/
+├── DESCRIPTION                     # R version and package dependencies
+└── README.md
 ```
 
+[Bergeron (2020)](https://umontreal.scholaris.ca/items/d0c80b9e-fc6c-4a04-a29f-1d285bac21b1) inventoried trees and saplings in 2011, and our teams repeated the inventories in 2023. The datasets shared in data/ contain a subset of the original 2011 inventory and the corresponding 2023 records. For each year, the shared tree data cover 214 plots across 28 forest patches, and the shared sapling data cover 141 plots across 21 forest patches.
+
+The Ville de Montréal supplied the 2014–2018 public ash injection records and the municipal boundaries used to determine treatment-record coverage. Both datasets are included in `data/treeazin_raw/`. [Injection records](https://www.donneesquebec.ca/recherche/dataset/vmtl-frenes-publics-proteges-injection-agrile-du-frene) · [Administrative boundaries](https://www.donneesquebec.ca/recherche/dataset/vmtl-limites-administratives-agglomeration) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
 ---
-
-
-Tree densities come from the study’s 2011 and 2023 overstory censuses. Ville de Montréal provided the 2014–2018 injection records and borough boundaries in `data/treazin_raw/`. [Injection records](https://www.donneesquebec.ca/recherche/dataset/vmtl-frenes-publics-proteges-injection-agrile-du-frene) · [Administrative boundaries](https://www.donneesquebec.ca/recherche/dataset/vmtl-limites-administratives-agglomeration) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 ## Analysis Workflow
 
 ### Script 00: Setup
-Installs packages, loads custom functions, prepares environment.
+
+Loads the required R packages and shared plotting and statistical functions. Each analysis script sources this file automatically.
 
 ### Script 01: Site Map
-Creates study site map with Montreal/Quebec context.
+
+Maps the 28 forest patches in Montréal and shows the study area within Québec.
+
 **Key output**: `fig1_location_map.pdf`
 
 ### Script 02: Fraxinus Analysis
-Tests relationship between ash health status and tree size (chi-square test).
+
+Tests whether ash health status varies across diameter at breast height (DBH) classes using a chi-square test with a Monte Carlo p-value.
+
 **Key outputs**: `fig2_fraxinus_health_by_dbh.pdf`, `chi_square_health_dbh.csv`
 
 ### Script 03: Temporal Analysis
-Compares 2011-2023 changes in tree/sapling communities using paired tests. Analyzes species abundance, richness, density, and basal area.
-**Key outputs**: `fig3_temporal_community_change.pdf`, significance test results, richness/density/basal area statistics
+
+Compares tree and sapling density, tree basal area, and species richness between 2011 and 2023 using paired tests. Figure 3 shows species-level changes in tree density, tree basal area, and sapling density.
+
+**Key outputs**: `fig3_temporal_community_change.pdf` and its SVG version, species-level test results, and plot-level summaries.
 
 ### Script 04: TreeAzin Treatment Analysis
 
-Compares the 2011–2023 percentage decline in ash density between patches with and without documented TreeAzin treatment using a one-way ANOVA.
-**Key outputs**: `treazin_group_summary.csv`, `treazin_anova.csv`
+Uses a one-way ANOVA to compare the 2011–2023 percentage decline in mean ash density between patches with documented TreeAzin injections (9 patches) and those with zero recorded injections (6 patches).
+
+**Key outputs**: `treeazin_group_summary.csv`, `treeazin_anova.csv`
 
 ---
 
 ## Requirements
 
 ### R Packages
-The following packages are automatically installed by `R/00_setup.R`:
-- **Statistics**: `vegan`, `car`, `BSDA`
-- **Data manipulation**: `dplyr`, `tidyr`, `lubridate`, `readxl`
+
+`DESCRIPTION` lists the dependencies for R 4.2 or later. The Quick Start command installs them, including `rnaturalearthhires` from the rOpenSci GitHub repository.
+
+- **Statistical analysis**: `vegan`, `car`, `BSDA`
+- **Data preparation**: `dplyr`, `tidyr`, `lubridate`, `readxl`
 - **Visualization**: `ggplot2`, `ggpubr`, `ggrepel`, `patchwork`, `cowplot`
-- **Spatial analysis**: `sf`, `ggspatial`, `rnaturalearth`, `rnaturalearthdata`
+- **Spatial analysis and map data**: `sf`, `ggspatial`, `rnaturalearth`, `rnaturalearthdata`, `rnaturalearthhires`
 
 ---
 
-## Citation
-
-If you use this code or data, please cite:
-
-> Primeau, M., Pellerin, S., & Brice, M.-H. (2026). Growth of co-occurring trees compensates for ash mortality in urban woodlands. *submitted to Canadian Journal of forest research*.
-
-
----
-
-**Last updated**: November 2026
+**Last updated**: December 2026
